@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.agents.graph import investigate
@@ -356,11 +356,21 @@ def get_remittance(file_id: UUID, db: Session = Depends(get_db), _: User = Depen
 def list_claims(
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=100),
+    q: str | None = None,
     selected: AnalyticsFilter = Depends(filters),
     db: Session = Depends(get_db),
     user: User = Depends(require_permission("claims:read")),
 ) -> dict:
     statement = select(Claim, EdiTransaction, Payer).join(EdiTransaction, Claim.edi_transaction_id == EdiTransaction.id).outerjoin(Payer, EdiTransaction.payer_id == Payer.id)
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        statement = statement.where(
+            or_(
+                Claim.patient_control_number.ilike(like),
+                Claim.payer_claim_control_number.ilike(like),
+                Payer.name.ilike(like),
+            )
+        )
     if selected.payer_id:
         statement = statement.where(EdiTransaction.payer_id == selected.payer_id)
     if selected.denial_category:
@@ -418,6 +428,7 @@ def _claim_payload(claim: Claim, transaction: EdiTransaction | None, payer: Paye
         "primary_carc": claim.primary_carc,
         "is_reversal": claim.is_reversal,
         "payer": payer.name if payer else None,
+        "remittance_file_id": str(transaction.remittance_file_id) if transaction else None,
         "payment_date": transaction.payment_date.isoformat() if transaction and transaction.payment_date else None,
         "patient_display": f"{claim.patient_first_name or ''} {claim.patient_last_name or ''}".strip() if can_view_phi else mask_name(claim.patient_last_name, claim.patient_first_name),
         "member_id": claim.member_id if can_view_phi else mask_identifier(claim.member_id),

@@ -14,14 +14,15 @@
   --line: #dddbda;
   --brand: #0176d3;
   --brand-dark: #014486;
-  --navy: #16325c;
+  --navy: #032d60;
+  --header: #032d60;
 }
 
 body {
   margin: 0;
   background: var(--canvas);
   color: var(--foam);
-  font-family: "Salesforce Sans", Inter, "Segoe UI", Arial, sans-serif;
+  font-family: "Source Sans 3", "Salesforce Sans", "Segoe UI", Arial, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;

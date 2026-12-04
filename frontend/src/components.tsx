@@ -22,24 +22,89 @@ export function Card(props: { title?: string; children: ReactNode; action?: Reac
   return <Panel {...props} />;
 }
 
-/** Record-page header: object icon, breadcrumb kicker, bold title, and an optional action area. */
+/** Object-home header, sitting on the workspace grey the way a Lightning object name does. */
 export function PageHeader({ kicker, title, lede, actions }: { kicker: string; title: string; lede?: string; actions?: ReactNode }) {
+  const mark = title.replace(/[^A-Za-z]/g, "").charAt(0).toUpperCase() || "P";
   return (
-    <header className="rounded border border-line bg-panel px-5 py-4 shadow-card">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded bg-brand text-lg font-bold text-white">
-            {title.charAt(0).toUpperCase()}
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs text-faint">{kicker}</p>
-            <h1 className="truncate text-2xl font-bold leading-tight text-foam">{title}</h1>
-          </div>
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded bg-[#1b96ff] text-sm font-bold text-white">
+          {mark}
+        </span>
+        <div className="min-w-0">
+          {kicker ? <p className="text-[11px] font-bold uppercase tracking-wide text-[#706e6b]">{kicker}</p> : null}
+          <h1 className="truncate text-lg font-bold leading-tight text-[#181818]">{title}</h1>
+          {lede ? <p className="truncate text-xs text-[#706e6b]">{lede}</p> : null}
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
-      {lede ? <p className="mt-3 max-w-3xl text-sm text-mist">{lede}</p> : null}
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
+  );
+}
+
+/** Label-above-value pairs, each cell underlined the way a Lightning details tab is. */
+export function FieldGrid({ items }: { items: Array<{ label: string; value: ReactNode }> }) {
+  return (
+    <dl className="grid sm:grid-cols-2">
+      {items.map((item) => (
+        <div key={item.label} className="min-w-0 border-b border-line px-3 py-2">
+          <dt className="text-xs text-[#706e6b]">{item.label}</dt>
+          <dd className="mt-0.5 break-words text-sm text-[#181818]">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Details / Related / Activity tabs on a record. */
+export function RecordTabs({ tabs, active, onChange, children }: { tabs: string[]; active: string; onChange: (tab: string) => void; children: ReactNode }) {
+  return (
+    <section className="overflow-hidden rounded border border-line bg-white shadow-card">
+      <div className="flex border-b border-line px-2" role="tablist">
+        {tabs.map((tab) => (
+          <button
+            key={tab}
+            role="tab"
+            aria-selected={active === tab}
+            className={`border-b-2 px-4 py-2.5 text-sm font-semibold ${active === tab ? "border-brand text-brand" : "border-transparent text-[#444444] hover:text-[#181818]"}`}
+            onClick={() => onChange(tab)}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+      <div className="p-4" role="tabpanel">{children}</div>
+    </section>
+  );
+}
+
+/** Chevron path, the same control Lightning uses for a record stage. */
+export function Path({ stages, current }: { stages: string[]; current: string }) {
+  const index = stages.indexOf(current);
+  return (
+    <ol className="flex overflow-x-auto" aria-label="Stage">
+      {stages.map((stage, step) => {
+        const state = stage === current ? "active" : index > step ? "done" : "todo";
+        const tone = state === "active" ? "bg-brand text-white" : state === "done" ? "bg-[#d8e6fe] text-[#014486]" : "bg-[#e5e5e5] text-[#444444]";
+        const first = step === 0;
+        const last = step === stages.length - 1;
+        const notch = last
+          ? "polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%)"
+          : first
+            ? "polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%)"
+            : "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)";
+        return (
+          <li
+            key={stage}
+            className={`flex min-w-0 flex-1 items-center justify-center px-4 py-2 text-center text-[11px] font-bold leading-tight ${first ? "" : "-ml-1.5"} ${tone}`}
+            style={{ clipPath: notch }}
+            aria-current={state === "active" ? "step" : undefined}
+          >
+            {stage.replaceAll("_", " ")}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -102,7 +167,7 @@ export function chartChrome(_theme: "dark" | "light") {
     base: {
       backgroundColor: "transparent",
       color: sfChartColors,
-      textStyle: { color: text, fontFamily: "Salesforce Sans, Inter, Arial, sans-serif" },
+      textStyle: { color: text, fontFamily: "Source Sans 3, Segoe UI, Arial, sans-serif" },
       tooltip: { backgroundColor: "#ffffff", borderColor: line, textStyle: { color: ink } },
       legend: { textStyle: { color: text }, top: 0 },
       grid: { left: 56, right: 16, top: 36, bottom: 28 },
@@ -120,15 +185,21 @@ export function Notice({ children }: { children: ReactNode }) {
 }
 
 /** Lightning-style list view: grey header row, row hover, dividers. */
-export function Table({ columns, rows }: { columns: string[]; rows: Array<Array<ReactNode>> }) {
+export function Table({ columns, rows, framed = true, onSort }: { columns: string[]; rows: Array<Array<ReactNode>>; framed?: boolean; onSort?: (column: string) => void }) {
   return (
-    <div className="overflow-x-auto rounded border border-line">
+    <div className={framed ? "overflow-x-auto rounded border border-line" : "overflow-x-auto"}>
       <table className="w-full border-collapse text-left text-sm">
         <thead className="bg-[#f3f2f2] text-xs font-bold text-mist">
           <tr>
             {columns.map((column) => (
               <th key={column} scope="col" className="border-b border-line px-3 py-2 font-bold">
-                {column}
+                {onSort ? (
+                  <button type="button" className="font-bold hover:text-brand" onClick={() => onSort(column.replace(/ [↑↓]$/, ""))}>
+                    {column}
+                  </button>
+                ) : (
+                  column
+                )}
               </th>
             ))}
           </tr>

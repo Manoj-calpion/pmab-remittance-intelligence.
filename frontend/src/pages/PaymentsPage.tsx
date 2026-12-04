@@ -1,7 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { EChartsOption } from "echarts";
-import { Basis, Chart, Notice, PageHeader, Panel, QueryState, Table, chartChrome } from "../components";
-import { Carousel, Slide } from "../carousel";
+import { Basis, Chart, FieldGrid, Notice, PageHeader, Panel, QueryState, RecordTabs, Table, chartChrome } from "../components";
 import { formatMoney, formatRate } from "../format";
 import { useResource } from "../hooks";
 import { useTheme } from "../theme";
@@ -29,32 +28,24 @@ export function PaymentsPage() {
   const under = useResource<Underpayments>("/api/v1/analytics/underpayments");
   const ready = delays.data && under.data;
   return (
-    <div className="space-y-6">
-      <PageHeader kicker="Payment intelligence" title="Late, short, or simply unknown." lede="A service date is never treated as a submission date. A missing contract stays missing." />
+    <div className="space-y-3">
+      <PageHeader kicker="" title="Payments" lede="Delayed and underpaid lines. A missing date or contract stays insufficient data." actions={<span className="flex gap-2"><Basis value={delays.data?.metric_basis} /><Basis value={under.data?.metric_basis} /></span>} />
       <QueryState loading={delays.isLoading || under.isLoading} error={delays.error || under.error}>
         {ready ? (
-          <>
-            <div className="flex flex-wrap gap-2">
-              <Basis value={delays.data!.metric_basis} />
-              <Basis value={under.data!.metric_basis} />
+          <section className="overflow-hidden rounded border border-line bg-white shadow-card">
+            <div className="border-b border-line px-3 py-2 text-sm font-bold">
+              Payment Exceptions <span className="font-normal text-[#706e6b]">• {(delays.data!.items.filter((item) => item.delayed).length) + under.data!.items.length} items</span>
             </div>
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Panel title={`Delays · threshold ${delays.data!.threshold_days} days`}>
-                <Notice>{delays.data!.notice} Delayed {delays.data!.delayed_count ?? "—"}. Missing submission or acceptance dates: {delays.data!.insufficient_data_count}.</Notice>
-                <Table columns={["Control", "Payer", "Days", "Basis", "Evidence"]} rows={delays.data!.items.filter((item) => item.delayed).map((item) => [item.patient_control_number, item.payer, item.delay_days ?? "—", item.metric_basis, item.reason])} />
-              </Panel>
-              <Panel title="Underpayment">
-                <Notice>{under.data!.notice} Confirmed or potential rows {under.data!.underpaid_count}. Exposure {formatMoney(under.data!.underpaid_amount)}. Lines without a rule: {under.data!.insufficient_data_count}.</Notice>
-                <Table
-                  columns={["Control", "Procedure", "Expected", "Actual", "Variance", "Basis"]}
-                  rows={under.data!.items.slice(0, 40).map((item) => [item.patient_control_number, item.procedure_code, formatMoney(item.expected_amount), formatMoney(item.actual_amount), formatMoney(item.variance), item.metric_basis])}
-                />
-              </Panel>
-            </div>
-            <Panel title="Calculation evidence">
-              <Table columns={["Control", "Trace"]} rows={under.data!.items.filter((item) => item.trace?.length).slice(0, 12).map((item) => [item.patient_control_number, item.trace.join(" · ")])} />
-            </Panel>
-          </>
+            <Table
+              framed={false}
+              columns={["Control", "Payer", "Issue", "Detail", "Basis"]}
+              rows={[
+                ...delays.data!.items.filter((item) => item.delayed).map((item) => [item.patient_control_number, item.payer || "—", "Delay", item.delay_days == null ? "—" : `${item.delay_days} days`, item.metric_basis]),
+                ...under.data!.items.slice(0, 40).map((item) => [item.patient_control_number, item.payer || "—", "Underpayment", formatMoney(item.variance), item.metric_basis]),
+              ]}
+            />
+            <p className="border-t border-line px-3 py-2 text-xs text-[#706e6b]">{delays.data!.notice} {under.data!.notice}</p>
+          </section>
         ) : null}
       </QueryState>
     </div>
@@ -77,6 +68,8 @@ type Anomalies = {
 };
 
 export function PayersPage() {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [tab, setTab] = useState("Details");
   const query = useResource<Payers>("/api/v1/analytics/payers");
   const anomalies = useResource<Anomalies>("/api/v1/analytics/anomalies");
   const { theme } = useTheme();
@@ -102,45 +95,80 @@ export function PayersPage() {
     };
   }, [chrome, query.data?.trend]);
 
+  const payer = query.data?.payers.find((row) => row.label === selected);
+  if (payer && query.data) {
+    const history = (query.data.movement || []).filter((row) => row.payer === payer.label);
+    return (
+      <div className="space-y-3">
+        <p className="text-xs text-[#706e6b]">
+          <button className="font-semibold text-brand hover:underline" onClick={() => setSelected(null)}>Payers</button>
+          <span> / </span>
+          <span>{payer.label}</span>
+        </p>
+        <PageHeader kicker="Payer" title={payer.label} lede={payer.low_volume ? "Low volume" : "Comparable volume"} />
+        <section className="rounded border border-line bg-white px-4 py-3 shadow-card">
+          <div className="grid gap-4 sm:grid-cols-4">
+            <div><p className="text-xs text-[#706e6b]">Claims</p><p className="text-sm font-bold">{payer.claims}</p></div>
+            <div><p className="text-xs text-[#706e6b]">Denial rate</p><p className="text-sm font-bold">{formatRate(payer.denial_rate)}</p></div>
+            <div><p className="text-xs text-[#706e6b]">Denied</p><p className="text-sm font-bold">{formatMoney(payer.denied_amount)}</p></div>
+            <div><p className="text-xs text-[#706e6b]">Underpayment</p><p className="text-sm font-bold">{formatMoney(payer.underpayment_amount)}</p></div>
+          </div>
+        </section>
+        <RecordTabs tabs={["Details", "Activity", "Trend"]} active={tab} onChange={setTab}>
+          {tab === "Details" ? (
+            <FieldGrid
+              items={[
+                { label: "Claims", value: String(payer.claims) },
+                { label: "Denial rate", value: formatRate(payer.denial_rate) },
+                { label: "Denied amount", value: formatMoney(payer.denied_amount) },
+                { label: "Delayed payments", value: payer.delayed_payments == null ? "Insufficient data" : String(payer.delayed_payments) },
+                { label: "Underpayment", value: formatMoney(payer.underpayment_amount) },
+                { label: "Volume", value: payer.low_volume ? "Low volume" : "Comparable" },
+                { label: "Delay basis", value: <Basis value={query.data.delay_basis} /> },
+                { label: "Underpayment basis", value: <Basis value={query.data.underpayment_basis} /> },
+              ]}
+            />
+          ) : null}
+          {tab === "Activity" ? (
+            <div className="space-y-4">
+              <Table framed={false} columns={["Month", "Prior", "Rate", "Change", "Note"]} rows={history.map((row) => [row.month, row.previous_month || "—", formatRate(row.denial_rate), row.denial_rate_change ? formatRate(row.denial_rate_change) : "—", row.note])} />
+              <p className="text-xs text-[#706e6b]">{anomalies.data?.notice || "Anomalies are statistical leads, not confirmed payment errors."}</p>
+              <Table
+                framed={false}
+                columns={["Entity", "Severity", "Method", "Finding"]}
+                rows={(anomalies.data?.items || []).filter((item) => item.entity_label === payer.label).map((item) => [item.entity_label, item.severity, item.method, item.explanation])}
+              />
+            </div>
+          ) : null}
+          {tab === "Trend" ? <Chart option={option} /> : null}
+        </RecordTabs>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      <PageHeader kicker="Payer intelligence" title="Behavior, not a verdict." lede="Low-volume payers stay on the page. Their rates are not treated as a stable pattern." />
+    <div className="space-y-3">
+      <PageHeader kicker="" title="Payers" lede="Open a payer to see its record. Low-volume payers stay on the list." />
       <QueryState loading={query.isLoading} error={query.error}>
         {query.data ? (
-          <>
-            <div className="flex flex-wrap gap-2">
-              <Basis value={query.data.delay_basis} />
-              <Basis value={query.data.underpayment_basis} />
-            </div>
-            <Carousel label="Payer scorecards">
-              {query.data.payers.length === 0 ? (
-                <Slide><Panel><Notice>No payers have been analyzed.</Notice></Panel></Slide>
-              ) : query.data.payers.map((row) => (
-                <Slide key={row.label}>
-                  <article className="h-full rounded-2xl border border-line bg-panel p-5">
-                    <p className="text-xs font-semibold text-mist text-faint">{row.low_volume ? "Low volume" : "Scorecard"}</p>
-                    <h2 className="mt-3 text-lg font-bold">{row.label}</h2>
-                    <p className="mt-4 font-mono text-2xl">{formatRate(row.denial_rate)}</p>
-                    <p className="mt-2 text-sm text-mist">{row.claims} claims · denied {formatMoney(row.denied_amount)}</p>
-                    <p className="mt-2 text-xs text-faint">Delays {row.delayed_payments ?? "Insufficient data"} · Underpayment {formatMoney(row.underpayment_amount)}</p>
-                  </article>
-                </Slide>
-              ))}
-            </Carousel>
-            <Panel title="Denied amount by month">
-              {query.data.trend.length === 0 ? <Notice>Not enough payment dates to draw a trend.</Notice> : <Chart option={option} />}
-            </Panel>
-            <Panel title="Month-over-month">
+          <section className="overflow-hidden rounded border border-line bg-white shadow-card">
+            <div className="border-b border-line px-3 py-2 text-sm font-bold">All Payers <span className="font-normal text-[#706e6b]">• {query.data.payers.length} items</span></div>
+            {query.data.payers.length === 0 ? <Notice>No payers have been analyzed.</Notice> : (
               <Table
-                columns={["Payer", "Month", "Prior", "Rate", "Change", "Note"]}
-                rows={(query.data.movement || []).map((row) => [row.payer, row.month, row.previous_month || "—", formatRate(row.denial_rate), row.denial_rate_change ? formatRate(row.denial_rate_change) : "—", row.note])}
+                framed={false}
+                columns={["Payer Name", "Claims", "Denial rate", "Denied", "Delays", "Underpayment", "Volume"]}
+                rows={query.data.payers.map((row) => [
+                  <button key={row.label} className="font-semibold text-brand hover:underline" onClick={() => { setSelected(row.label); setTab("Details"); }}>{row.label}</button>,
+                  row.claims,
+                  formatRate(row.denial_rate),
+                  formatMoney(row.denied_amount),
+                  row.delayed_payments ?? "Insufficient data",
+                  formatMoney(row.underpayment_amount),
+                  row.low_volume ? "Low volume" : "Comparable",
+                ])}
               />
-            </Panel>
-            <Panel title="Statistical anomalies">
-              <Notice>{anomalies.data?.notice || "Loading anomaly status…"} These are leads. They are not confirmed payment errors.</Notice>
-              <Table columns={["Entity", "Severity", "Method", "Finding", "Financial error"]} rows={(anomalies.data?.items || []).map((item) => [item.entity_label, item.severity, item.method, item.explanation, item.is_financial_error ? "Yes" : "No — statistical only"])} />
-            </Panel>
-          </>
+            )}
+          </section>
         ) : null}
       </QueryState>
     </div>

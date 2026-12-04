@@ -16,8 +16,8 @@ export default {
         navy: "var(--navy)",
       },
       fontFamily: {
-        sans: ["Salesforce Sans", "Inter", "Segoe UI", "Arial", "sans-serif"],
-        display: ["Salesforce Sans", "Inter", "Segoe UI", "Arial", "sans-serif"],
+        sans: ["Source Sans 3", "Salesforce Sans", "Segoe UI", "Arial", "sans-serif"],
+        display: ["Source Sans 3", "Salesforce Sans", "Segoe UI", "Arial", "sans-serif"],
         mono: ["Roboto Mono", "Consolas", "monospace"],
       },
       borderRadius: {

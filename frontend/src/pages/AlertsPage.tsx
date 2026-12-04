@@ -1,7 +1,6 @@
 import { FormEvent, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, downloadReport, uploadBatch, type BatchFileResult } from "../api";
-import { Carousel, Slide } from "../carousel";
 import { EmptyState, GhostButton, Notice, PageHeader, Panel, PrimaryButton, QueryState, StatusPill, Table } from "../components";
 import { useResource } from "../hooks";
 
@@ -66,23 +65,21 @@ export function InvestigatePage({ provider }: { provider?: string }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader kicker="Agent workspace" title="Five specialists. One route." lede={`Provider ${provider || "loading"}. Activity on this page appears only after a question is run.`} />
-      <Carousel label="Capabilities">
+      <PageHeader kicker="" title="Agents" lede={`Provider ${provider || "loading"}. A run is recorded only after a question is sent.`} />
+      <div className="grid gap-3 md:grid-cols-3">
         {capabilities.map(([name, copy]) => (
-          <Slide key={name}>
-            <article className="h-full rounded-2xl border border-line p-5">
-              <h2 className="text-lg font-bold">{name}</h2>
-              <p className="mt-3 text-sm leading-6 text-mist">{copy}</p>
-            </article>
-          </Slide>
+          <article key={name} className="rounded border border-line bg-white p-4 shadow-card">
+            <h2 className="text-sm font-bold text-brand">{name}</h2>
+            <p className="mt-1 text-sm text-[#444444]">{copy}</p>
+          </article>
         ))}
-      </Carousel>
+      </div>
       <div className="grid gap-3 md:grid-cols-3">
         {["Supervisor", "Denial", "Payment", "Payer", "Root cause", "Insight"].map((name) => {
           const key = name === "Root cause" ? "root_cause" : name.toLowerCase();
           const active = result ? route.has(key) || (name === "Supervisor" && Boolean(result)) : false;
           return (
-            <div key={name} className={`rounded-2xl border p-4 ${active ? "border-brand" : "border-line opacity-60"}`}>
+            <div key={name} className={`rounded border bg-white p-3 ${active ? "border-brand" : "border-line opacity-60"}`}>
               <p className="text-xs font-semibold text-mist text-faint">{active ? "On this route" : "Idle"}</p>
               <p className="mt-2 text-base font-bold">{name}</p>
             </div>
@@ -118,21 +115,15 @@ export function InvestigatePage({ provider }: { provider?: string }) {
           {result.needs_human_review ? <PrimaryButton className="mt-4" onClick={() => review(result.investigation_id)}>Mark reviewed</PrimaryButton> : null}
         </Panel>
       ) : null}
-      <Carousel label="Investigations">
-        {history.error ? (
-          <Slide><Panel><Notice>{history.error instanceof Error ? history.error.message : "Investigations could not be loaded."}</Notice></Panel></Slide>
-        ) : (history.data?.items.length ?? 0) === 0 ? (
-          <Slide><Panel><Notice>No investigations have been stored.</Notice></Panel></Slide>
-        ) : history.data?.items.map((item) => (
-          <Slide key={item.id}>
-            <article className="h-full rounded-2xl border border-line p-5">
-              <StatusPill value={item.needs_human_review ? "REVIEW" : item.status} />
-              <p className="mt-4 text-sm leading-6">{item.question}</p>
-              <p className="mt-3 text-xs leading-5 text-mist">{item.summary || "No summary stored."}</p>
-            </article>
-          </Slide>
-        ))}
-      </Carousel>
+      <Panel title="Investigations">
+        {history.error ? <Notice>{history.error instanceof Error ? history.error.message : "Investigations could not be loaded."}</Notice> : (history.data?.items.length ?? 0) === 0 ? <Notice>No investigations have been stored.</Notice> : (
+          <Table
+            framed={false}
+            columns={["Question", "Status", "Summary"]}
+            rows={(history.data?.items || []).map((item) => [item.question, <StatusPill key={item.id} value={item.needs_human_review ? "REVIEW" : item.status} />, item.summary || "No summary stored."])}
+          />
+        )}
+      </Panel>
     </div>
   );
 }
@@ -157,26 +148,28 @@ export function AlertsPage() {
   }
   return (
     <div className="space-y-6">
-      <PageHeader kicker="Alerts" title="Exceptions with an owner." lede="Delivery to email or chat is not claimed unless a channel confirms it. This screen records review status only." />
+      <PageHeader kicker="" title="Alerts" lede="This list records review status. It does not claim that email or chat delivery happened." />
       <QueryState loading={query.isLoading} error={query.error}>
         {(query.data?.items.length ?? 0) === 0 ? <EmptyState title="No open exceptions." body="Alerts appear when calculated thresholds are crossed. An empty list is a real status." /> : (
-          <div className="space-y-3">
-            {query.data?.items.map((item) => (
-              <article key={item.id} className="rounded-2xl border border-line p-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusPill value={item.severity} />
-                  <StatusPill value={item.status} />
-                  <span className="text-xs  text-faint">{item.category}</span>
-                </div>
-                <h2 className="mt-3 text-lg font-bold">{item.title}</h2>
-                <p className="mt-2 font-mono text-sm">Exposure {item.financial_impact ? `$${item.financial_impact}` : "—"} · Assignee {item.assigned_to || "Unassigned"}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
+          <section className="overflow-hidden rounded border border-line bg-white shadow-card">
+            <div className="border-b border-line px-3 py-2 text-sm font-bold">All Alerts <span className="font-normal text-[#706e6b]">• {query.data?.items.length ?? 0} items</span></div>
+            <Table
+              framed={false}
+              columns={["Subject", "Severity", "Status", "Category", "Exposure", "Assignee", "Actions"]}
+              rows={(query.data?.items || []).map((item) => [
+                item.title,
+                <StatusPill key={`${item.id}-sev`} value={item.severity} />,
+                <StatusPill key={`${item.id}-st`} value={item.status} />,
+                item.category,
+                item.financial_impact ? `$${item.financial_impact}` : "—",
+                item.assigned_to || "Unassigned",
+                <span key={`${item.id}-act`} className="flex flex-wrap gap-2">
                   {item.status === "open" ? <GhostButton onClick={() => update(item.id, "acknowledged")}>Acknowledge</GhostButton> : null}
                   {item.status !== "resolved" ? <GhostButton onClick={() => update(item.id, "resolved")}>Resolve</GhostButton> : null}
-                </div>
-              </article>
-            ))}
-          </div>
+                </span>,
+              ])}
+            />
+          </section>
         )}
       </QueryState>
     </div>
@@ -216,7 +209,7 @@ export function ProcessingPage({ demoMode }: { demoMode?: boolean }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader kicker="File ingestion" title="Drop the 835. Keep the original." lede="Individual files, batches, and ZIP archives. Live Central Reach retrieval is a separate client-managed connector." />
+      <PageHeader kicker="" title="Ingestion" lede="Individual files, batches, and ZIP archives. Live Central Reach retrieval is a separate connector." />
       <label
         className={`block cursor-pointer rounded border border-dashed px-6 py-16 text-center ${over ? "border-brand bg-inset" : "border-line"}`}
         onDragOver={(event) => { event.preventDefault(); setOver(true); }}
@@ -280,21 +273,24 @@ export function ReportsPage() {
   const [message, setMessage] = useState("");
   return (
     <div className="space-y-6">
-      <PageHeader kicker="Insights and reports" title="Export what was calculated." lede="CSV, Excel, and PDF contain aggregate metrics, the generation context, and a synthetic label when demo mode is on." />
+      <PageHeader kicker="" title="Reports" lede="CSV, Excel, and PDF contain aggregate metrics and a synthetic label when demo mode is on." />
       {message ? <Notice>{message}</Notice> : null}
-      <div className="grid gap-3 md:grid-cols-2">
-        {reports.map(([report, label]) => (
-          <article key={report} className="rounded-2xl border border-line p-5">
-            <h2 className="text-lg font-bold">{label}</h2>
-            <p className="mt-2 font-mono text-[11px] text-faint">{report}</p>
-            <div className="mt-4 flex gap-2">
+      <section className="overflow-hidden rounded border border-line bg-white shadow-card">
+        <div className="border-b border-line px-3 py-2 text-sm font-bold">All Reports <span className="font-normal text-[#706e6b]">• {reports.length} items</span></div>
+        <Table
+          framed={false}
+          columns={["Report Name", "API name", "Export"]}
+          rows={reports.map(([report, label]) => [
+            label,
+            <span key={report} className="font-mono text-xs">{report}</span>,
+            <span key={`${report}-fmt`} className="flex gap-2">
               {(["csv", "xlsx", "pdf"] as const).map((format) => (
-                <GhostButton key={format} onClick={() => downloadReport(report, format).catch((error: Error) => setMessage(error.message))}>{format}</GhostButton>
+                <GhostButton key={format} onClick={() => downloadReport(report, format).catch((error: Error) => setMessage(error.message))}>{format.toUpperCase()}</GhostButton>
               ))}
-            </div>
-          </article>
-        ))}
-      </div>
+            </span>,
+          ])}
+        />
+      </section>
     </div>
   );
 }
@@ -306,7 +302,7 @@ export function SettingsPage({ status, note, pattern, provider }: { status?: str
   const meta = useResource<{ bedrock_phi_approved: boolean; storage_backend: string; demo_mode: boolean }>("/api/v1/meta");
   return (
     <div className="space-y-6">
-      <PageHeader kicker="Governance" title="What the platform will not invent." lede="File upload stays available. Central Reach waits for a client-managed connection." />
+      <PageHeader kicker="" title="Setup" lede="File upload stays available. Central Reach waits for a client-managed connection." />
       <Panel title="Central Reach">
         <p className="text-lg font-bold">Client-managed integration — not connected</p>
         <Notice>{status}</Notice>
