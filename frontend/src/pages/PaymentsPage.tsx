@@ -118,8 +118,8 @@ export function PayersPage() {
               ) : query.data.payers.map((row) => (
                 <Slide key={row.label}>
                   <article className="h-full rounded-2xl border border-line bg-panel p-5">
-                    <p className="text-[11px] uppercase tracking-[0.18em] text-faint">{row.low_volume ? "Low volume" : "Scorecard"}</p>
-                    <h2 className="mt-3 font-display text-3xl">{row.label}</h2>
+                    <p className="text-xs font-semibold text-mist text-faint">{row.low_volume ? "Low volume" : "Scorecard"}</p>
+                    <h2 className="mt-3 text-lg font-bold">{row.label}</h2>
                     <p className="mt-4 font-mono text-2xl">{formatRate(row.denial_rate)}</p>
                     <p className="mt-2 text-sm text-mist">{row.claims} claims · denied {formatMoney(row.denied_amount)}</p>
                     <p className="mt-2 text-xs text-faint">Delays {row.delayed_payments ?? "Insufficient data"} · Underpayment {formatMoney(row.underpayment_amount)}</p>

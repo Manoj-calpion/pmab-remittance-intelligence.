@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { EChartsOption } from "echarts";
-import { Basis, Chart, CountText, EmptyState, HeroField, Metric, Notice, PageHeader, Panel, QueryState, Table, chartChrome, moveGlow } from "../components";
+import { Basis, Chart, EmptyState, Metric, Notice, PageHeader, Panel, QueryState, Table, chartChrome, sfChartColors } from "../components";
 import { Carousel, Slide } from "../carousel";
 import { formatMoney, formatRate } from "../format";
 import { useResource } from "../hooks";
@@ -61,8 +61,8 @@ export function OverviewPage() {
       xAxis: { type: "category", data: rows.map((row) => row.month), ...chrome.axis },
       yAxis: { type: "value", ...chrome.axis },
       series: [
-        { name: "Paid", type: "line", smooth: true, showSymbol: false, data: rows.map((row) => Number(row.paid_amount || 0)), lineStyle: { color: theme === "dark" ? "#fff" : "#101010", width: 1.5 } },
-        { name: "Denied", type: "bar", data: rows.map((row) => Number(row.denied_amount || 0)), itemStyle: { color: theme === "dark" ? "#3a3a3a" : "#d4d4d4" } },
+        { name: "Paid", type: "line", smooth: true, showSymbol: false, data: rows.map((row) => Number(row.paid_amount || 0)), lineStyle: { color: "#0176d3", width: 2 } },
+        { name: "Denied", type: "bar", data: rows.map((row) => Number(row.denied_amount || 0)), itemStyle: { color: "#c9d9ef" } },
       ],
     };
   }, [chrome, query.data?.payment_trend, theme]);
@@ -75,11 +75,11 @@ export function OverviewPage() {
       series: [{
         type: "pie",
         radius: ["58%", "78%"],
-        label: { color: theme === "dark" ? "#A3A3A3" : "#5c5c5c" },
+        label: { color: "#444444" },
         data: rows.map((row, index) => ({
           name: row.label,
           value: Number(row.denied_amount),
-          itemStyle: { color: theme === "dark" ? `rgba(255,255,255,${Math.max(0.25, 0.95 - index * 0.12)})` : `rgba(16,16,16,${Math.max(0.25, 0.9 - index * 0.1)})` },
+          itemStyle: { color: sfChartColors[index % sfChartColors.length] },
         })),
       }],
     };
@@ -91,7 +91,7 @@ export function OverviewPage() {
     return (
       <div className="space-y-8">
         <Hero />
-        <EmptyState title="No remittances yet." body="Upload a downloaded 835 file. Metrics stay empty until the parser stores claims." action={<Link className="rounded-full bg-foam px-4 py-2 text-sm text-canvas" to="/processing">Open ingestion</Link>} />
+        <EmptyState title="No remittances yet." body="Upload a downloaded 835 file. Metrics stay empty until the parser stores claims." action={<Link className="inline-flex rounded bg-brand px-4 py-1.5 text-sm font-semibold text-white" to="/processing">Open ingestion</Link>} />
       </div>
     );
   }
@@ -125,7 +125,7 @@ export function OverviewPage() {
   return (
     <div className="space-y-8">
       <Hero asOf={data.as_of} />
-      <div className="flex flex-wrap items-center gap-3 text-[11px] uppercase tracking-[0.14em] text-faint">
+      <div className="flex flex-wrap items-center gap-3 text-xs text-mist">
         <span className="inline-flex items-center gap-2">Underpayment <Basis value={data.underpayment_basis} /></span>
         <span className="inline-flex items-center gap-2">Delays <Basis value={data.delay_basis} /></span>
         {data.demo_mode ? <span className="inline-flex items-center gap-2">Corpus <Basis value="synthetic_demo" /></span> : null}
@@ -134,7 +134,7 @@ export function OverviewPage() {
         {kpis.map((item) => (
           <Slide key={item.label}>
             <Link to={item.href} className="block h-full" title={item.note}>
-              <Metric label={item.label} value={item.animate && item.value !== "—" ? <CountText value={item.value} /> : item.value} note={item.note} hint={item.note} />
+              <Metric label={item.label} value={item.value} note={item.note} hint={item.note} />
             </Link>
           </Slide>
         ))}
@@ -156,7 +156,7 @@ export function OverviewPage() {
         ) : findings.map((item) => (
           <Slide key={item.id}>
             <article className="h-full rounded-2xl border border-line bg-panel p-5">
-              <p className="text-[11px] uppercase tracking-[0.18em] text-faint">{item.title}</p>
+              <p className="text-xs font-semibold text-mist text-faint">{item.title}</p>
               <p className="mt-4 text-sm leading-6">{item.body}</p>
               <p className="mt-4 font-mono text-[11px] text-mist">{item.note}</p>
             </article>
@@ -167,7 +167,7 @@ export function OverviewPage() {
         {agents.map(([name, copy]) => (
           <Slide key={name}>
             <Link to="/investigate" className="block h-full rounded-2xl border border-line bg-inset p-5">
-              <p className="font-display text-3xl">{name}</p>
+              <p className="text-lg font-bold">{name}</p>
               <p className="mt-3 text-sm leading-6 text-mist">{copy}</p>
             </Link>
           </Slide>
@@ -179,11 +179,12 @@ export function OverviewPage() {
 
 function Hero({ asOf }: { asOf?: string }) {
   return (
-    <section className="relative overflow-hidden" onMouseMove={moveGlow}>
-      <HeroField />
-      <PageHeader kicker="PMAB Intelligence · Remittance Intelligence System" title="Every remittance tells a story." lede="Turn payment data into financial intelligence." />
-      {asOf ? <p className="relative mt-4 font-mono text-[11px] text-faint">As of {asOf}</p> : null}
-    </section>
+    <PageHeader
+      kicker="PMAB Intelligence · Home"
+      title="Remittance Intelligence"
+      lede="Turn payment data into financial intelligence from calculated ERA/835 analytics."
+      actions={asOf ? <span className="rounded-badge bg-[#f3f2f2] px-3 py-1 text-xs text-mist">As of {asOf.slice(0, 16).replace("T", " ")} UTC</span> : null}
+    />
   );
 }
 
@@ -209,7 +210,7 @@ export function DenialsPage() {
         type: "line",
         smooth: true,
         showSymbol: false,
-        lineStyle: { width: 1.5, color: theme === "dark" ? `rgba(255,255,255,${Math.max(0.35, 1 - index * 0.18)})` : `rgba(16,16,16,${Math.max(0.35, 1 - index * 0.18)})` },
+        lineStyle: { width: 2, color: sfChartColors[index % sfChartColors.length] },
         data: months.map((month) => {
           const row = query.data?.trend.find((item) => item.month === month && item.payer === payer);
           return row?.denial_rate ? Number(row.denial_rate) : null;
@@ -221,9 +222,9 @@ export function DenialsPage() {
   return (
     <div className="space-y-6">
       <PageHeader kicker="Denial intelligence" title="What was refused, and why." lede="Contractual adjustments and patient responsibility stay out of the denial rate." />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1 border-b border-line bg-panel px-2">
         {(["all", "authorization", "coding"] as const).map((item) => (
-          <button key={item} className={`rounded-full border px-4 py-2 text-sm capitalize ${tab === item ? "border-foam bg-foam text-canvas" : "border-line text-mist"}`} onClick={() => setTab(item)}>
+          <button key={item} className={`border-b-2 px-3 py-2 text-sm font-semibold capitalize ${tab === item ? "border-brand text-brand" : "border-transparent text-mist hover:text-foam"}`} onClick={() => setTab(item)}>
             {item}
           </button>
         ))}

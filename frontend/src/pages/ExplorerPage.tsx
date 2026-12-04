@@ -54,8 +54,8 @@ export function ExplorerPage() {
     <div className="space-y-6">
       <PageHeader kicker="Remittance explorer" title="Every file, still intact." lede="Original names and SHA-256 checksums stay attached to the normalized claims." />
       <div className="flex flex-col gap-3 md:flex-row">
-        <input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Search filename" className="w-full rounded-full border border-line bg-inset px-4 py-2 text-sm outline-none md:max-w-sm" />
-        <select value={lifecycle} onChange={(event) => setLifecycle(event.target.value)} className="rounded-full border border-line bg-inset px-4 py-2 text-sm">
+        <input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Search filename" className="w-full rounded border border-line bg-inset px-4 py-2 text-sm outline-none md:max-w-sm" />
+        <select value={lifecycle} onChange={(event) => setLifecycle(event.target.value)} className="rounded border border-line bg-inset px-4 py-2 text-sm">
           <option value="">All lifecycles</option>
           {["COMPLETED", "QUARANTINED", "REQUIRES_REVIEW", "RECEIVED", "FAILED"].map((item) => <option key={item}>{item}</option>)}
         </select>
@@ -69,7 +69,7 @@ export function ExplorerPage() {
               <ul className="max-h-[70vh] space-y-2 overflow-auto">
                 {(list.data?.items || []).map((item) => (
                   <li key={item.id}>
-                    <button className={`w-full rounded-xl border px-3 py-3 text-left transition ${selected === item.id ? "border-foam bg-inset" : "border-line hover:border-foam/30"}`} onClick={() => setSelected(item.id)}>
+                    <button className={`w-full rounded-xl border px-3 py-3 text-left transition ${selected === item.id ? "border-brand bg-inset" : "border-line hover:border-brand/30"}`} onClick={() => setSelected(item.id)}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-sm">{item.original_filename}</span>
                         <StatusPill value={item.lifecycle} />
@@ -88,14 +88,14 @@ export function ExplorerPage() {
               ) : (
                 <div className="space-y-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-display text-3xl">{active.original_filename}</h2>
+                    <h2 className="text-lg font-bold">{active.original_filename}</h2>
                     <StatusPill value={active.lifecycle} />
                   </div>
                   <p className="font-mono text-xs leading-5 text-mist">SHA-256 {active.sha256}<br />Stored as {active.stored_filename}<br />{active.file_size} bytes · {active.duration_ms ?? "—"} ms · source {active.source_system}</p>
                   <ol className="flex gap-2 overflow-x-auto pb-1">
                     {(active.lifecycle === "QUARANTINED" ? ["RECEIVED", "VALIDATING", "PARSING", "QUARANTINED"] : active.lifecycle === "REQUIRES_REVIEW" ? [...stages.slice(0, 5), "REQUIRES_REVIEW"] : stages).map((stage) => {
                       const hit = active.stages.some((item) => item.stage === stage);
-                      return <li key={stage} className={`shrink-0 rounded-full border px-3 py-1 font-mono text-[10px] ${hit ? "border-foam text-foam" : "border-line text-faint"}`}>{stage}</li>;
+                      return <li key={stage} className={`shrink-0 rounded border px-3 py-1 font-mono text-[10px] ${hit ? "border-brand text-foam" : "border-line text-faint"}`}>{stage}</li>;
                     })}
                   </ol>
                   <Notice>Payment {formatMoney(active.payment_amount)}. Trace {active.trace_numbers.join(", ") || "—"}. Claims {active.record_counts?.claims ?? active.claims.length}.</Notice>

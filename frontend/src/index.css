@@ -2,33 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Lightning-style palette: neutral grey workspace, white record cards, blue brand. */
 :root {
   color-scheme: light;
-  --canvas: #fafafa;
-  --inset: #f3f3f3;
+  --canvas: #f3f3f3;
+  --inset: #f3f2f2;
   --panel: #ffffff;
-  --foam: #101010;
-  --mist: #5c5c5c;
-  --faint: #8a8a8a;
-  --line: #e6e6e6;
-}
-
-.dark {
-  color-scheme: dark;
-  --canvas: #050505;
-  --inset: #0d0d0d;
-  --panel: #151515;
-  --foam: #ffffff;
-  --mist: #a3a3a3;
-  --faint: #666666;
-  --line: #262626;
+  --foam: #181818;
+  --mist: #444444;
+  --faint: #706e6b;
+  --line: #dddbda;
+  --brand: #0176d3;
+  --brand-dark: #014486;
+  --navy: #16325c;
 }
 
 body {
   margin: 0;
   background: var(--canvas);
   color: var(--foam);
-  font-family: Inter, "Segoe UI", sans-serif;
+  font-family: "Salesforce Sans", Inter, "Segoe UI", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 #root {
@@ -36,18 +32,20 @@ body {
 }
 
 ::selection {
-  background: #ffffff;
-  color: #050505;
-}
-
-.dark ::selection {
-  background: #ffffff;
-  color: #050505;
+  background: #cfe6fb;
+  color: #181818;
 }
 
 :focus-visible {
-  outline: 1px solid var(--foam);
-  outline-offset: 3px;
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 @media (prefers-reduced-motion: reduce) {

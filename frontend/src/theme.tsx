@@ -1,18 +1,12 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 
 type Theme = "dark" | "light";
 
-const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({ theme: "dark", toggle: () => undefined });
+// The Salesforce-style interface is light-only; the theme context is kept so existing callers still work.
+const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({ theme: "light", toggle: () => undefined });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("pmab-theme") === "light" ? "light" : "dark"));
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
-    localStorage.setItem("pmab-theme", theme);
-  }, [theme]);
-
-  return <ThemeContext.Provider value={{ theme, toggle: () => setTheme((current) => (current === "dark" ? "light" : "dark")) }}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={{ theme: "light", toggle: () => undefined }}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {

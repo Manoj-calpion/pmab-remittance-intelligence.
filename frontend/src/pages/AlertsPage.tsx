@@ -71,7 +71,7 @@ export function InvestigatePage({ provider }: { provider?: string }) {
         {capabilities.map(([name, copy]) => (
           <Slide key={name}>
             <article className="h-full rounded-2xl border border-line p-5">
-              <h2 className="font-display text-3xl">{name}</h2>
+              <h2 className="text-lg font-bold">{name}</h2>
               <p className="mt-3 text-sm leading-6 text-mist">{copy}</p>
             </article>
           </Slide>
@@ -82,9 +82,9 @@ export function InvestigatePage({ provider }: { provider?: string }) {
           const key = name === "Root cause" ? "root_cause" : name.toLowerCase();
           const active = result ? route.has(key) || (name === "Supervisor" && Boolean(result)) : false;
           return (
-            <div key={name} className={`rounded-2xl border p-4 ${active ? "border-foam" : "border-line opacity-60"}`}>
-              <p className="text-[11px] uppercase tracking-[0.16em] text-faint">{active ? "On this route" : "Idle"}</p>
-              <p className="mt-2 font-display text-2xl">{name}</p>
+            <div key={name} className={`rounded-2xl border p-4 ${active ? "border-brand" : "border-line opacity-60"}`}>
+              <p className="text-xs font-semibold text-mist text-faint">{active ? "On this route" : "Idle"}</p>
+              <p className="mt-2 text-base font-bold">{name}</p>
             </div>
           );
         })}
@@ -95,7 +95,7 @@ export function InvestigatePage({ provider }: { provider?: string }) {
         ))}
       </div>
       <form className="flex flex-col gap-2 md:flex-row" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); ask(String(new FormData(event.currentTarget).get("question") || "")); }}>
-        <input name="question" minLength={8} className="flex-1 rounded-full border border-line bg-inset px-4 py-3 text-sm outline-none" placeholder="Ask about denials, payers, delays, or underpayments" />
+        <input name="question" minLength={8} className="flex-1 rounded border border-line bg-inset px-4 py-3 text-sm outline-none" placeholder="Ask about denials, payers, delays, or underpayments" />
         <PrimaryButton disabled={pending} type="submit">{pending ? "Running" : "Run"}</PrimaryButton>
       </form>
       {error ? <p className="text-sm">{error}</p> : null}
@@ -108,12 +108,12 @@ export function InvestigatePage({ provider }: { provider?: string }) {
           <ol className="mt-5 space-y-3">
             {result.agent_outputs.map((item, index) => (
               <li key={`${item.agent}-${index}`} className="border-t border-line pt-3 text-sm">
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-faint">{String(index + 1).padStart(2, "0")} {item.agent}</span>
+                <span className="font-mono text-xs font-semibold text-mist text-faint">{String(index + 1).padStart(2, "0")} {item.agent}</span>
                 <p className="mt-1 leading-6 text-mist">{item.summary}</p>
               </li>
             ))}
           </ol>
-          <h3 className="mt-5 text-[11px] uppercase tracking-[0.16em] text-faint">Missing evidence</h3>
+          <h3 className="mt-5 text-xs font-semibold text-mist text-faint">Missing evidence</h3>
           <ul className="mt-2 list-disc pl-5 text-sm text-mist">{result.missing_evidence.map((item) => <li key={item}>{item}</li>)}</ul>
           {result.needs_human_review ? <PrimaryButton className="mt-4" onClick={() => review(result.investigation_id)}>Mark reviewed</PrimaryButton> : null}
         </Panel>
@@ -166,9 +166,9 @@ export function AlertsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusPill value={item.severity} />
                   <StatusPill value={item.status} />
-                  <span className="text-xs uppercase tracking-[0.14em] text-faint">{item.category}</span>
+                  <span className="text-xs  text-faint">{item.category}</span>
                 </div>
-                <h2 className="mt-3 font-display text-3xl">{item.title}</h2>
+                <h2 className="mt-3 text-lg font-bold">{item.title}</h2>
                 <p className="mt-2 font-mono text-sm">Exposure {item.financial_impact ? `$${item.financial_impact}` : "—"} · Assignee {item.assigned_to || "Unassigned"}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {item.status === "open" ? <GhostButton onClick={() => update(item.id, "acknowledged")}>Acknowledge</GhostButton> : null}
@@ -218,15 +218,15 @@ export function ProcessingPage({ demoMode }: { demoMode?: boolean }) {
     <div className="space-y-6">
       <PageHeader kicker="File ingestion" title="Drop the 835. Keep the original." lede="Individual files, batches, and ZIP archives. Live Central Reach retrieval is a separate client-managed connector." />
       <label
-        className={`block cursor-pointer rounded-3xl border border-dashed px-6 py-16 text-center ${over ? "border-foam bg-inset" : "border-line"}`}
+        className={`block cursor-pointer rounded border border-dashed px-6 py-16 text-center ${over ? "border-brand bg-inset" : "border-line"}`}
         onDragOver={(event) => { event.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(event) => { event.preventDefault(); setOver(false); void send([...event.dataTransfer.files]); }}
       >
-        <p className="font-display text-4xl">Drop remittance files</p>
+        <p className="text-xl font-bold">Drop remittance files</p>
         <p className="mt-3 text-sm text-mist">.835, .edi, .txt, .x12, or a .zip of those files</p>
         <input className="sr-only" type="file" multiple accept=".835,.edi,.txt,.x12,.zip" onChange={(event) => { if (event.target.files) void send([...event.target.files]); }} />
-        {progress !== null ? <div className="mx-auto mt-6 h-1 max-w-md overflow-hidden rounded-full bg-line"><div className="h-full bg-foam transition-all" style={{ width: `${Math.round(progress * 100)}%` }} /></div> : null}
+        {progress !== null ? <div className="mx-auto mt-6 h-1 max-w-md overflow-hidden rounded bg-line"><div className="h-full bg-brand transition-all" style={{ width: `${Math.round(progress * 100)}%` }} /></div> : null}
       </label>
       {message ? <Notice>{message}</Notice> : null}
       <div className="flex flex-wrap gap-2">
@@ -239,7 +239,7 @@ export function ProcessingPage({ demoMode }: { demoMode?: boolean }) {
       </div>
       <ol className="flex gap-2 overflow-x-auto">
         {["RECEIVED", "VALIDATING", "PARSING", "NORMALIZING", "ANALYZING", "COMPLETED"].map((stage) => (
-          <li key={stage} className="rounded-full border border-line px-3 py-1 font-mono text-[10px] text-mist">{stage}</li>
+          <li key={stage} className="rounded border border-line px-3 py-1 font-mono text-[10px] text-mist">{stage}</li>
         ))}
       </ol>
       {results.length ? (
@@ -285,7 +285,7 @@ export function ReportsPage() {
       <div className="grid gap-3 md:grid-cols-2">
         {reports.map(([report, label]) => (
           <article key={report} className="rounded-2xl border border-line p-5">
-            <h2 className="font-display text-3xl">{label}</h2>
+            <h2 className="text-lg font-bold">{label}</h2>
             <p className="mt-2 font-mono text-[11px] text-faint">{report}</p>
             <div className="mt-4 flex gap-2">
               {(["csv", "xlsx", "pdf"] as const).map((format) => (
@@ -308,7 +308,7 @@ export function SettingsPage({ status, note, pattern, provider }: { status?: str
     <div className="space-y-6">
       <PageHeader kicker="Governance" title="What the platform will not invent." lede="File upload stays available. Central Reach waits for a client-managed connection." />
       <Panel title="Central Reach">
-        <p className="font-display text-3xl">Client-managed integration — not connected</p>
+        <p className="text-lg font-bold">Client-managed integration — not connected</p>
         <Notice>{status}</Notice>
       </Panel>
       <div className="grid gap-4 lg:grid-cols-2">

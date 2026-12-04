@@ -1,47 +1,31 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import {
-  Bell,
-  Building2,
-  FileText,
-  Files,
-  LayoutDashboard,
-  LogOut,
-  Moon,
-  Search,
-  Settings,
-  ShieldAlert,
-  Sun,
-  Upload,
-  Wallet,
-  Waypoints,
-} from "lucide-react";
+import { Bell, LayoutGrid, Search } from "lucide-react";
 import { api, getToken, setToken } from "./api";
 import { AlertsPage, InvestigatePage, ProcessingPage, ReportsPage, SettingsPage } from "./pages/AlertsPage";
 import { ExplorerPage } from "./pages/ExplorerPage";
 import { DenialsPage, OverviewPage } from "./pages/OverviewPage";
 import { PayersPage, PaymentsPage, SlicePage } from "./pages/PaymentsPage";
 import { useResource } from "./hooks";
-import { useTheme } from "./theme";
 
+// Object-style tabs across the top of the app, as in a Salesforce app.
 const links = [
-  { to: "/", label: "Command", icon: LayoutDashboard },
-  { to: "/remittances", label: "Remittances", icon: Files },
-  { to: "/denials", label: "Denials", icon: ShieldAlert },
-  { to: "/payments", label: "Payments", icon: Wallet },
-  { to: "/payers", label: "Payers", icon: Building2 },
-  { to: "/investigate", label: "Agents", icon: Waypoints },
-  { to: "/reports", label: "Reports", icon: FileText },
-  { to: "/processing", label: "Ingestion", icon: Upload },
-  { to: "/alerts", label: "Alerts", icon: Bell },
-  { to: "/settings", label: "Governance", icon: Settings },
+  { to: "/", label: "Home" },
+  { to: "/remittances", label: "Remittances" },
+  { to: "/denials", label: "Denials" },
+  { to: "/payments", label: "Payments" },
+  { to: "/payers", label: "Payers" },
+  { to: "/investigate", label: "Agents" },
+  { to: "/reports", label: "Reports" },
+  { to: "/processing", label: "Ingestion" },
+  { to: "/alerts", label: "Alerts" },
+  { to: "/settings", label: "Governance" },
 ];
 
 const paletteLinks = [
   ...links,
-  { to: "/authorization", label: "Authorization denials", icon: ShieldAlert },
-  { to: "/coding", label: "Coding denials", icon: ShieldAlert },
+  { to: "/authorization", label: "Authorization denials" },
+  { to: "/coding", label: "Coding denials" },
 ];
 
 type Meta = {
@@ -86,46 +70,40 @@ function Login() {
   const demoPassword = meta.data?.demo_password ?? "";
 
   return (
-    <main className="grid min-h-screen bg-canvas text-foam lg:grid-cols-2">
-      <section className="flex flex-col justify-between border-b border-line px-8 py-10 lg:border-b-0 lg:border-r lg:px-14">
-        <p className="text-[11px] uppercase tracking-[0.32em] text-faint">PMAB Intelligence</p>
-        <div>
-          <h1 className="max-w-xl font-display text-5xl leading-[0.95] md:text-7xl">Every remittance tells a story.</h1>
-          <p className="mt-6 max-w-md text-sm leading-6 text-mist">Turn payment data into financial intelligence. Downloaded 835 files are enough to begin. Central Reach is not required.</p>
+    <main className="grid min-h-screen place-items-center bg-[#f3f3f3] px-4 py-10">
+      <div className="w-full max-w-sm">
+        <div className="mb-6 flex items-center justify-center gap-3">
+          <span className="grid h-12 w-12 place-items-center rounded bg-brand text-lg font-bold text-white">P</span>
+          <span className="text-2xl font-bold text-[#181818]">PMAB Intelligence</span>
         </div>
-        <p className="text-xs uppercase tracking-[0.2em] text-faint">Remittance Intelligence System</p>
-      </section>
-      <section className="flex items-center px-8 py-12 lg:px-16">
-        <form onSubmit={submit} className="w-full max-w-md">
-          <h2 className="font-display text-4xl">Sign in</h2>
-          <p className="mt-3 text-sm leading-6 text-mist">Calculated ERA/835 analytics. No live payer connection is assumed.</p>
+        <form onSubmit={submit} className="rounded border border-line bg-white p-6 shadow-lift">
+          <h1 className="text-xl font-bold text-foam">Log in to PMAB Intelligence</h1>
+          <p className="mt-1 text-sm text-mist">Calculated ERA/835 analytics. No live payer connection is assumed.</p>
           {meta.data?.demo_mode ? (
-            <p className="mt-6 border border-line bg-inset p-4 text-sm leading-6 text-mist">
+            <p className="mt-4 rounded border border-[#fcdb8a] bg-[#fef3cd] p-3 text-xs text-[#5c4300]">
               Synthetic demo mode. Analyst {demoEmail}. Password {demoPassword}. The same password works for admin@pmab.demo and viewer@pmab.demo.
             </p>
           ) : null}
-          <label className="mt-6 block text-xs uppercase tracking-[0.16em] text-faint">
-            Email
-            <input name="email" type="email" required autoComplete="off" defaultValue={demoEmail} className="mt-2 w-full rounded-xl border border-line bg-inset px-3 py-3 text-sm text-foam" />
+          <label className="mt-5 block text-xs font-semibold text-mist">
+            Username
+            <input name="email" type="email" required autoComplete="off" defaultValue={demoEmail} className="mt-1 w-full rounded border border-[#8e8e8e] bg-white px-3 py-2 text-sm text-foam focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand" />
           </label>
-          <label className="mt-4 block text-xs uppercase tracking-[0.16em] text-faint">
+          <label className="mt-4 block text-xs font-semibold text-mist">
             Password
-            <input name="password" type={meta.data?.demo_mode ? "text" : "password"} required autoComplete="off" defaultValue={demoPassword} className="mt-2 w-full rounded-xl border border-line bg-inset px-3 py-3 text-sm text-foam" />
+            <input name="password" type={meta.data?.demo_mode ? "text" : "password"} required autoComplete="off" defaultValue={demoPassword} className="mt-1 w-full rounded border border-[#8e8e8e] bg-white px-3 py-2 text-sm text-foam focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand" />
           </label>
-          {error ? <p className="mt-3 text-sm text-foam">{error}</p> : null}
-          <button className="mt-6 w-full rounded-full bg-foam px-4 py-3 text-sm font-medium text-canvas" type="submit">
-            Enter the workspace
+          {error ? <p role="alert" className="mt-3 text-sm text-[#ba0517]">{error}</p> : null}
+          <button className="mt-5 w-full rounded bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark" type="submit">
+            Log in
           </button>
         </form>
-      </section>
+      </div>
     </main>
   );
 }
 
 function Shell() {
   const location = useLocation();
-  const reduce = useReducedMotion();
-  const { theme, toggle } = useTheme();
   const meta = useResource<Meta>("/api/v1/meta");
   const me = useResource<{ email: string; role: string }>("/api/v1/auth/me");
   const [palette, setPalette] = useState(false);
@@ -147,99 +125,97 @@ function Shell() {
     () => paletteLinks.filter((item) => item.label.toLowerCase().includes(query.toLowerCase())),
     [query],
   );
+  const initials = (me.data?.email ?? "PM").slice(0, 2).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-canvas text-foam md:grid md:grid-cols-[240px_1fr]">
-      <aside className="border-b border-line bg-inset md:min-h-screen md:border-b-0 md:border-r">
-        <div className="flex items-center justify-between px-5 py-5 md:block">
-          <div>
-            <div className="text-[11px] uppercase tracking-[0.28em] text-faint">PMAB</div>
-            <div className="mt-1 font-display text-2xl leading-none">Intelligence</div>
-          </div>
+    <div className="min-h-screen bg-canvas text-foam">
+      {/* Global header */}
+      <header className="sticky top-0 z-30 flex h-12 items-center gap-3 bg-navy px-3 text-white">
+        <button aria-label="App launcher" className="grid h-9 w-9 place-items-center rounded hover:bg-white/10">
+          <LayoutGrid size={18} />
+        </button>
+        <div className="hidden items-center gap-2 pr-2 sm:flex">
+          <span className="grid h-7 w-7 place-items-center rounded bg-white text-xs font-bold text-navy">P</span>
+          <span className="text-sm font-bold">PMAB Intelligence</span>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:block md:space-y-1 md:px-3">
+        <button
+          className="ml-auto flex h-8 w-full max-w-xl items-center gap-2 rounded bg-white/15 px-3 text-left text-sm text-white/90 hover:bg-white/25 md:mx-auto"
+          onClick={() => setPalette(true)}
+        >
+          <Search size={14} />
+          Search PMAB Intelligence…
+          <span className="ml-auto hidden font-mono text-[10px] text-white/70 sm:inline">Ctrl K</span>
+        </button>
+        <div className="ml-auto flex items-center gap-1">
+          <button aria-label="Alerts" className="grid h-9 w-9 place-items-center rounded hover:bg-white/10" onClick={() => window.location.assign("/alerts")}>
+            <Bell size={16} />
+          </button>
+          <button
+            aria-label="Sign out"
+            title={me.data?.email}
+            className="grid h-8 w-8 place-items-center rounded-full bg-[#c23934] text-xs font-bold text-white hover:opacity-90"
+            onClick={() => {
+              setToken(null);
+              window.location.assign("/");
+            }}
+          >
+            {initials}
+          </button>
+        </div>
+      </header>
+
+      {/* App tabs */}
+      <nav aria-label="App tabs" className="sticky top-12 z-20 border-b border-line bg-white px-3">
+        <div className="flex gap-1 overflow-x-auto">
           {links.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.to === "/"}
               className={({ isActive }) =>
-                `flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-sm ${isActive ? "bg-panel text-foam" : "text-mist hover:text-foam"}`
+                `whitespace-nowrap border-b-2 px-3 py-3 text-sm ${isActive ? "border-brand font-bold text-brand" : "border-transparent font-semibold text-mist hover:text-foam"}`
               }
             >
-              <item.icon size={16} />
               {item.label}
             </NavLink>
           ))}
-        </nav>
-        <div className="hidden px-5 pb-6 md:block">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-faint">{me.data?.role || "signed in"}</p>
-          <p className="mt-1 truncate font-mono text-xs text-mist">{me.data?.email}</p>
         </div>
-      </aside>
-      <div className="min-w-0">
-        <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 md:px-8">
-          <button className="flex flex-1 items-center gap-2 rounded-full border border-line px-3 py-2 text-left text-sm text-mist md:max-w-md" onClick={() => setPalette(true)}>
-            <Search size={14} />
-            Search the workspace
-            <span className="ml-auto font-mono text-[10px] text-faint">Ctrl K</span>
-          </button>
-          <div className="flex items-center gap-2">
-            <button aria-label="Toggle color theme" className="grid h-9 w-9 place-items-center rounded-full border border-line" onClick={toggle}>
-              {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-            </button>
-            <button
-              className="grid h-9 w-9 place-items-center rounded-full border border-line"
-              aria-label="Sign out"
-              onClick={() => {
-                setToken(null);
-                window.location.assign("/");
-              }}
-            >
-              <LogOut size={15} />
-            </button>
-          </div>
-        </header>
-        {meta.data?.demo_mode ? (
-          <div className="border-b border-line px-4 py-2 text-xs uppercase tracking-[0.16em] text-mist md:px-8">
-            Synthetic demo · calculated from labeled fixtures · not an approved payer result
-          </div>
-        ) : null}
-        <AnimatePresence mode="wait">
-          <motion.main
-            key={location.pathname}
-            className="space-y-6 px-4 py-6 md:px-8 md:py-8"
-            initial={reduce ? false : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? undefined : { opacity: 0 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <Routes location={location}>
-              <Route path="/" element={<OverviewPage />} />
-              <Route path="/remittances" element={<ExplorerPage />} />
-              <Route path="/denials" element={<DenialsPage />} />
-              <Route path="/payments" element={<PaymentsPage />} />
-              <Route path="/payers" element={<PayersPage />} />
-              <Route path="/authorization" element={<SlicePage category="authorization" title="Authorization denials" />} />
-              <Route path="/coding" element={<SlicePage category="coding" title="Coding denials" />} />
-              <Route path="/investigate" element={<InvestigatePage provider={meta.data?.llm_provider} />} />
-              <Route path="/alerts" element={<AlertsPage />} />
-              <Route path="/processing" element={<ProcessingPage demoMode={meta.data?.demo_mode} />} />
-              <Route path="/reports" element={<ReportsPage />} />
-              <Route path="/settings" element={<SettingsPage status={meta.data?.central_reach_status} note={meta.data?.ingestion_note} pattern={meta.data?.filename_pattern} provider={meta.data?.llm_provider} />} />
-              <Route path="/login" element={<Navigate to="/" replace />} />
-            </Routes>
-          </motion.main>
-        </AnimatePresence>
-      </div>
+      </nav>
+
+      {meta.data?.demo_mode ? (
+        <div className="border-b border-[#fcdb8a] bg-[#fef3cd] px-4 py-2 text-xs text-[#5c4300]">
+          Synthetic demo · calculated from labeled fixtures · not an approved payer result
+        </div>
+      ) : null}
+
+      <main key={location.pathname} className="mx-auto max-w-[1400px] space-y-4 px-4 py-4 md:px-6">
+        <Routes location={location}>
+          <Route path="/" element={<OverviewPage />} />
+          <Route path="/remittances" element={<ExplorerPage />} />
+          <Route path="/denials" element={<DenialsPage />} />
+          <Route path="/payments" element={<PaymentsPage />} />
+          <Route path="/payers" element={<PayersPage />} />
+          <Route path="/authorization" element={<SlicePage category="authorization" title="Authorization denials" />} />
+          <Route path="/coding" element={<SlicePage category="coding" title="Coding denials" />} />
+          <Route path="/investigate" element={<InvestigatePage provider={meta.data?.llm_provider} />} />
+          <Route path="/alerts" element={<AlertsPage />} />
+          <Route path="/processing" element={<ProcessingPage demoMode={meta.data?.demo_mode} />} />
+          <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/settings" element={<SettingsPage status={meta.data?.central_reach_status} note={meta.data?.ingestion_note} pattern={meta.data?.filename_pattern} provider={meta.data?.llm_provider} />} />
+          <Route path="/login" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+
       {palette ? (
-        <div className="fixed inset-0 z-40 bg-black/60 p-4" onClick={() => setPalette(false)}>
-          <div className="mx-auto mt-[12vh] max-w-xl rounded-2xl border border-line bg-panel p-3" onClick={(event) => event.stopPropagation()}>
-            <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Jump to a workspace" className="w-full bg-transparent px-3 py-3 text-sm outline-none" />
-            <div className="max-h-80 overflow-auto">
+        <div className="fixed inset-0 z-40 bg-black/50 p-4" onClick={() => setPalette(false)}>
+          <div className="mx-auto mt-[12vh] max-w-xl rounded border border-line bg-white shadow-lift" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-center gap-2 border-b border-line px-3">
+              <Search size={14} className="text-mist" />
+              <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search PMAB Intelligence…" className="w-full bg-transparent py-3 text-sm outline-none" />
+            </div>
+            <div className="max-h-80 overflow-auto p-1">
               {matches.map((item) => (
-                <NavLink key={item.to} to={item.to} onClick={() => setPalette(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-inset">
-                  <item.icon size={15} />
+                <NavLink key={item.to} to={item.to} onClick={() => setPalette(false)} className="block rounded px-3 py-2.5 text-sm hover:bg-[#f3f2f2]">
                   {item.label}
                 </NavLink>
               ))}
