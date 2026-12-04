@@ -100,8 +100,7 @@ def authenticate(db: Session, email: str, password: str) -> tuple[str, object] |
     user = db.scalar(select(User).where(User.email == email.lower().strip(), User.is_active.is_(True)))
     if user is None:
         return None
-    supplied = password if verify_password(password, user.password_hash) else password.strip()
-    if not verify_password(supplied, user.password_hash):
+    if not verify_password(password, user.password_hash):
         return None
     role_name = user.role.name if user.role is not None else "viewer"
     token = create_access_token(user_id=user.id, email=user.email, role=role_name)

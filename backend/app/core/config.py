@@ -105,8 +105,8 @@ def validate_runtime(settings: Settings) -> None:
     problems: list[str] = []
     if settings.demo_mode:
         problems.append("DEMO_MODE must be false in production")
-    if settings.jwt_secret in {"", "local-dev-only-change-me"}:
-        problems.append("JWT_SECRET must be set from Secrets Manager in production")
+    if settings.jwt_secret in {"", "local-dev-only-change-me"} or len(settings.jwt_secret) < 32:
+        problems.append("JWT_SECRET must be set from Secrets Manager in production (at least 32 characters)")
     if settings.database_url.startswith("sqlite"):
         problems.append("production requires PostgreSQL")
     if settings.storage_backend == "local":
